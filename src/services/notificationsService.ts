@@ -1,3 +1,5 @@
+import { FoundItem, isPossibleMatch, LostAlert, matchReasons } from "@/domain/rules/matchScore";
+
 export type EarlierNotificationType = "check" | "security" | "location" | "reminder";
 
 export type EarlierNotification = {
@@ -15,15 +17,34 @@ export type PossibleMatch = {
   time: string;
 };
 
+const DAY = 24 * 60 * 60 * 1000;
+
 const alerts = ["White earphones case", "Black umbrella"];
 
-let match: PossibleMatch | null = {
-  alertText: "Lost near lecture halls, Monday",
-  foundText: "Found in lecture hall B, today",
-  foundItemTitle: "White earphones",
-  reasons: ["Same category", "Same building", "Same colour"],
-  time: "8 min ago",
+// The user's lost alert and the newest found post it is compared against.
+const earphonesAlert: LostAlert = {
+  category: "earphones",
+  building: "D",
+  lostAt: new Date(Date.now() - 2 * DAY),
+  colour: "white",
 };
+
+const foundEarphones: FoundItem = {
+  category: "earphones",
+  building: "D",
+  foundAt: new Date(Date.now() - 8 * 60 * 1000),
+  colour: "white",
+};
+
+let match: PossibleMatch | null = isPossibleMatch(earphonesAlert, foundEarphones)
+  ? {
+      alertText: "Lost near lecture halls, Monday",
+      foundText: "Found in lecture hall B, today",
+      foundItemTitle: "White earphones",
+      reasons: matchReasons(earphonesAlert, foundEarphones),
+      time: "8 min ago",
+    }
+  : null;
 
 const earlier: EarlierNotification[] = [
   { id: "1", type: "check", message: "Your claim for the calculator was confirmed. Your pickup code is 7310.", when: "Yesterday, 14:05" },

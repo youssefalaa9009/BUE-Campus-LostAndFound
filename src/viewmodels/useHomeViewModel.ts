@@ -5,6 +5,7 @@ import { CAMPUS_LOCATIONS } from "@/constants/locations";
 import { MAP_BUILDINGS } from "@/constants/mapData";
 import { getFoundItems } from "@/services/itemsService";
 import { getPossibleMatch, hasUnread } from "@/services/notificationsService";
+import { getCurrentUser } from "@/services/profileService";
 import { goToTab } from "@/viewmodels/tabNavigation";
 
 const ALL = "all";
@@ -46,11 +47,13 @@ export function useHomeViewModel() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [unread, setUnread] = useState(hasUnread());
   const [hasMatch, setHasMatch] = useState(getPossibleMatch() !== null);
+  const [userName, setUserName] = useState(getCurrentUser()?.name ?? null);
 
   useFocusEffect(
     useCallback(() => {
       setUnread(hasUnread());
       setHasMatch(getPossibleMatch() !== null);
+      setUserName(getCurrentUser()?.name ?? null);
     }, [])
   );
 
@@ -86,7 +89,7 @@ export function useHomeViewModel() {
   const dateRanges = DATE_RANGES.map((range) => ({ ...range, selected: range.days === days }));
 
   return {
-    greeting: `${greetingFor(new Date())}, User`,
+    greeting: userName ? `${greetingFor(new Date())}, ${userName}` : greetingFor(new Date()),
     hasUnread: unread,
     hasMatch,
 

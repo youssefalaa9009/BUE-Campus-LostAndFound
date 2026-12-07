@@ -10,6 +10,7 @@ export default function RootLayout() {
       <Stack.Screen name="Homescreen" options={tabScreen} />
       <Stack.Screen name="campusMap" options={tabScreen} />
       <Stack.Screen name="myItems" options={tabScreen} />
+      <Stack.Screen name="profile" options={tabScreen} />
       <Stack.Screen name="reportItem" options={{ presentation: "modal" }} />
       <Stack.Screen name="camera" options={{ presentation: "fullScreenModal" }} />
       <Stack.Screen name="itemDetails" />
