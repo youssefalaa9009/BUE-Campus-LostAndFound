@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Share } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useCameraPermissions } from "expo-camera";
 import { markReturned } from "@/services/myItemsService";
+import { getCurrentUserId } from "@/services/authService";
+import { getItem, getUserName, setPickupCode as savePickupCode } from "@/services/itemsService";
 import { goBackOrHome } from "@/viewmodels/tabNavigation";
 
 type Role = "Owner" | "Finder";
 
-const ITEM_TITLE = "Car keys, blue tag";
-const FINDER_NAME = "Nour";
 const CODE_VALID_SECONDS = 14 * 60 + 52;
 const QR_PREFIX = "BUE-LOST-FOUND-PICKUP-";
 
@@ -23,6 +23,9 @@ function formatTime(seconds: number) {
 }
 
 export function usePickupViewModel() {
+  const { itemId } = useLocalSearchParams<{ itemId?: string }>();
+  const [itemTitle, setItemTitle] = useState("your item");
+  const [otherName, setOtherName] = useState("the finder");
   const [selectedRole, setSelectedRole] = useState<Role>("Owner");
   const [pickupCode, setPickupCode] = useState("4821");
   const [secondsLeft, setSecondsLeft] = useState(CODE_VALID_SECONDS);
@@ -34,6 +37,21 @@ export function usePickupViewModel() {
   const handlingScan = useRef(false);
 
   const expired = secondsLeft <= 0;
+
+  // loads the item's real pickup code, the owner shows it and the finder scans it - youssef241784
+  useEffect(() => {
+    if (!itemId) return;
+    Promise.all([getItem(itemId), getCurrentUserId()])
+      .then(async ([item, me]) => {
+        setItemTitle(item.name);
+        if (item.pickupCode) setPickupCode(item.pickupCode);
+        if (item.status === "returned") setReturned(true);
+        const isFinder = item.reporterId === me;
+        setSelectedRole(isFinder ? "Finder" : "Owner");
+        if (item.claimantId) setOtherName(await getUserName(isFinder ? item.claimantId : item.reporterId));
+      })
+      .catch((error) => console.log(error));
+  }, [itemId]);
 
   useEffect(() => {
     if (returned) return;
@@ -51,14 +69,16 @@ export function usePickupViewModel() {
   }
 
   function regenerateCode() {
-    setPickupCode(newCode());
+    const code = newCode();
+    setPickupCode(code);
     setSecondsLeft(CODE_VALID_SECONDS);
     setError("");
+    if (itemId) savePickupCode(itemId, code).catch((error) => console.log(error));
   }
 
   function completeReturn() {
-    markReturned(ITEM_TITLE);
     setReturned(true);
+    if (itemId) markReturned(itemId).catch((error) => console.log(error));
   }
 
   function verify(code: string) {
@@ -93,7 +113,7 @@ export function usePickupViewModel() {
   async function shareCode() {
     try {
       await Share.share({
-        message: `My BUE Lost & Found pickup code for "${ITEM_TITLE}" is ${pickupCode}. It works once.`,
+        message: `My BUE Lost & Found pickup code for "${itemTitle}" is ${pickupCode}. It works once.`,
       });
     } catch {
       setError("Couldn't open the share sheet. Read the code out instead.");
@@ -107,10 +127,10 @@ export function usePickupViewModel() {
     selectRole,
     isOwner,
     description: isOwner
-      ? `Show this code to ${FINDER_NAME} when you meet. Once it's scanned, your keys are marked as returned.`
+      ? `Show this code to ${otherName} when you meet. Once it's scanned, ${itemTitle} is marked as returned.`
       : "Scan the owner's code. Hand the item over only after you see the confirmation.",
     steps: isOwner
-      ? [`Meet ${FINDER_NAME} at the agreed place`, `Let ${FINDER_NAME} scan your code`, "Check your keys before you leave"]
+      ? [`Meet ${otherName} at the agreed place`, `Let ${otherName} scan your code`, "Check your item before you leave"]
       : ["Meet the owner at the agreed place", "Scan their code or enter it manually", "Hand over the item once confirmed"],
 
     pickupCode,

@@ -135,8 +135,8 @@ export function useCampusMapViewModel() {
         selectMarker,
         clearSelection,
 
-        viewDetails: () => selectedItem && router.push({ pathname: "/itemDetails", params: { title: selectedItem.name } }),
-        claim: () => router.push("/chat"),
+        viewDetails: () => selectedItem && router.push({ pathname: "/itemDetails", params: { id: selectedItem.id } }),
+        claim: () => selectedItem && router.push({ pathname: "/itemDetails", params: { id: selectedItem.id } }),
         goBack: goBackOrHome,
         goToTab,
     };
