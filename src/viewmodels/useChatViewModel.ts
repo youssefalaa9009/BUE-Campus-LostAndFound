@@ -5,9 +5,10 @@ import { Alert } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { markReturned } from "@/services/myItemsService";
 import { loadMessages, saveMessages } from "@/utils/lostFoundData";
+import { getMessages, sendMessage as sendToSupabase } from "@/services/chatService";
 
 type Message = {
-  id: number;
+  id: string;
   text: string;
   mine: boolean;
   time: string;
@@ -15,7 +16,6 @@ type Message = {
 
 const QUICK_REPLIES = ["On my way", "Running 5 min late", "Can we meet at 3:30?"];
 
-// the chat starts empty, then keeps what was sent on the phone - youssef241784
 const FIRST_MESSAGES: Message[] = [];
 
 export function useChatViewModel() {
@@ -36,20 +36,39 @@ export function useChatViewModel() {
       .catch((error) => console.log(error));
   }, [itemId]);
 
-  // load the saved chat from the phone when the screen opens
-  useEffect(() => {
-    loadMessages(FIRST_MESSAGES)
-      .then(setMessages)
-      .catch((error) => console.log(error));
-  }, []);
+  // messages come from supabase and refresh every 4 seconds, a copy is kept on the phone
+  // so the last chat still shows without internet - youssef241784
+  async function refresh() {
+    if (!itemId) return;
+    try {
+      const loaded = await getMessages(itemId);
+      setMessages(loaded);
+      saveMessages(loaded.map((m, i) => ({ id: i, text: m.text, mine: m.mine, time: m.time }))).catch((error) => console.log(error));
+    } catch (error) {
+      console.log(error);
+      const saved = await loadMessages([]);
+      setMessages(saved.map((m) => ({ ...m, id: String(m.id) })));
+    }
+  }
 
-  function sendMessage(text = draft) {
+  useEffect(() => {
+    refresh();
+    const timer = setInterval(refresh, 4000);
+    return () => clearInterval(timer);
+  }, [itemId]);
+
+  async function sendMessage(text = draft) {
     const clean = text.trim();
-    if (!clean) return;
-    const next = [...messages, { id: Date.now(), text: clean, mine: true, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }) }];
-    setMessages(next);
+    if (!clean || !itemId) return;
     setDraft("");
-    saveMessages(next).catch((error) => console.log(error));
+    try {
+      await sendToSupabase(itemId, clean);
+      await refresh();
+    } catch (error) {
+      console.log(error);
+      setDraft(clean);
+      Alert.alert("Message not sent", "Check your internet and try again.");
+    }
   }
 
   // the chat now knows which item it is about, so returned is saved in supabase - youssef241784

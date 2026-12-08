@@ -7,7 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { Bell, Headphones, Search, Filter, X } from "lucide-react-native";
+import { Bell, Headphones, MessageCircle, Search, Filter, X } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import NavBar from "@/views/components/NavBar";
 import { useHomeViewModel } from "@/viewmodels/useHomeViewModel";
@@ -29,6 +29,16 @@ export default function HomeScreen() {
             <Text style={styles.greeting}>{vm.greeting}</Text>
             <Text style={styles.heading}>What are you{"\n"}looking for?</Text>
           </View>
+
+          {/* chats button next to the bell - youssef241784 */}
+          <TouchableOpacity
+            style={[styles.notificationButton, { marginRight: 10 }]}
+            onPress={vm.openChats}
+            accessibilityRole="button"
+            accessibilityLabel="Chats"
+          >
+            <MessageCircle size={22} color={colors.ink}/>
+          </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.notificationButton}

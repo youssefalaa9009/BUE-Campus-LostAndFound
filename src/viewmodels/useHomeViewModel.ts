@@ -120,6 +120,7 @@ export function useHomeViewModel() {
     openItem: (id: string) => router.push({ pathname: "/itemDetails", params: { id } }),
 
     openNotifications: () => router.push("/notifications"),
+    openChats: () => router.push("/chats"),
     openMatches: () => router.push("/notifications"),
     openMap: () => goToTab("Map"),
     goToTab,

@@ -2,18 +2,10 @@ import { useCallback, useState } from "react";
 import { Alert } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { findLocation } from "@/constants/locations";
+import { CATEGORIES } from "@/constants/categories";
 import { ItemDetails } from "@/models/item";
 import { getCurrentUserId } from "@/services/authService";
 import { claimItem, getItem, getUserName } from "@/services/itemsService";
-
-const ICONS: Record<string, string> = {
-  "id-card": "▣",
-  keys: "⚿",
-  earphones: "♫",
-  calculator: "▦",
-  wallet: "◫",
-  other: "▤",
-};
 
 export function useItemDetailsViewModel() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -51,7 +43,8 @@ export function useItemDetailsViewModel() {
     if (item.status === "returned") {
       Alert.alert("Already returned", "This item has been marked as returned.");
     } else if (isMine) {
-      Alert.alert("This is your post", "You can follow it from My Items.");
+      if (item.status === "claimed") router.push({ pathname: "/chat", params: { itemId: item.id, title: item.name } });
+      else Alert.alert("This is your post", "You can follow it from My Items.");
     } else if (item.mode === "lost") {
       router.push({ pathname: "/chat", params: { itemId: item.id, title: item.name } });
     } else if (item.status === "claimed") {
@@ -95,7 +88,7 @@ export function useItemDetailsViewModel() {
   let claimLabel = "Claim this item";
   if (item?.status === "returned") claimLabel = "Item returned ✓";
   else if (item?.mode === "lost") claimLabel = "I found this";
-  else if (item?.status === "claimed" && item.claimantId === userId) claimLabel = "Open chat";
+  else if (item?.status === "claimed" && (item.claimantId === userId || isMine)) claimLabel = "Open chat";
 
   const place = item ? findLocation(item.locationId)?.name ?? "On campus" : "";
   const when = item
@@ -113,7 +106,7 @@ export function useItemDetailsViewModel() {
     when,
     description: item?.description || "No description.",
     photo: item?.photos[0] ?? null,
-    icon: ICONS[item?.category ?? "other"] ?? ICONS.other,
+    categoryIcon: (CATEGORIES.find((c) => c.id === item?.category) ?? CATEGORIES[CATEGORIES.length - 1]).icon,
     posterName,
     posterInitial: posterName.charAt(0).toUpperCase() || "?",
 

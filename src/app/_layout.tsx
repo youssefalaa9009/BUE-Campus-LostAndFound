@@ -17,6 +17,7 @@ export default function RootLayout() {
       <Stack.Screen name="camera" options={{ presentation: "fullScreenModal" }} />
       <Stack.Screen name="itemDetails" />
       <Stack.Screen name="chat" />
+      <Stack.Screen name="chats" />
       <Stack.Screen name="notifications" />
       <Stack.Screen name="QRCodeScan" />
     </Stack>
