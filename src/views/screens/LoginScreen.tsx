@@ -1,4 +1,4 @@
-import { View, Text, Pressable, ActivityIndicator } from "react-native";
+import { View, Text, Pressable, ActivityIndicator, KeyboardAvoidingView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import FieldLabel from "@/views/components/FieldLabel";
 import FormInput from "@/views/components/FormInput";
@@ -9,6 +9,7 @@ export default function LoginScreen() {
 
     return (
         <SafeAreaView className="flex-1 bg-surface">
+            <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
             <View className="flex-1 px-5 justify-center gap-6">
 
                 {/* title - youssef241784 */}
@@ -51,6 +52,7 @@ export default function LoginScreen() {
                 </Pressable>
 
             </View>
+            </KeyboardAvoidingView>
         </SafeAreaView>
     );
 }

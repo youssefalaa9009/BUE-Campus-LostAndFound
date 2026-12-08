@@ -1,4 +1,4 @@
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { palette as C } from "@/constants/palette";
 import ActionButton from "@/views/components/ActionButton";
@@ -12,7 +12,7 @@ export default function ChatScreen() {
 
   return (
     <SafeAreaView style={styles.app}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={12}>
+      <KeyboardAvoidingView style={styles.flex} behavior="padding" keyboardVerticalOffset={12}>
         <View style={styles.chatHeader}>
           <BackButton onPress={vm.goBack} />
           <Avatar letter="N" />
