@@ -1,12 +1,12 @@
 import { useCallback, useState } from "react";
-import { useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import {
   getAppSettings,
   getCurrentUser,
   getNotificationSettings,
+  loadProfile,
   NotificationSettingKey,
   setNotificationSetting,
-  signIn,
   signOut,
 } from "@/services/profileService";
 import { goToTab } from "@/viewmodels/tabNavigation";
@@ -24,8 +24,11 @@ export function useProfileViewModel() {
 
   useFocusEffect(
     useCallback(() => {
-      setUser(getCurrentUser());
       setSettings(getNotificationSettings());
+      // the real account and stats come from supabase - youssef241784
+      loadProfile()
+        .then(setUser)
+        .catch((error) => console.log(error));
     }, [])
   );
 
@@ -34,15 +37,15 @@ export function useProfileViewModel() {
     setSettings(getNotificationSettings());
   }
 
-  function handleSignOut() {
-    signOut();
+  async function handleSignOut() {
+    await signOut();
     setUser(null);
     setHelpOpen(false);
+    router.replace("/login");
   }
 
   function handleSignIn() {
-    signIn();
-    setUser(getCurrentUser());
+    router.replace("/login");
   }
 
   const { language, draftsWaiting } = getAppSettings();

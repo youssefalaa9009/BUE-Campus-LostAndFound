@@ -5,7 +5,7 @@ import { CAMPUS_LOCATIONS } from "@/constants/locations";
 import { Item } from "@/models/item";
 import { getFoundItems } from "@/services/itemsService";
 import { getPossibleMatch, hasUnread } from "@/services/notificationsService";
-import { getCurrentUser } from "@/services/profileService";
+import { getCurrentUser, loadProfile } from "@/services/profileService";
 import { goToTab } from "@/viewmodels/tabNavigation";
 
 const ALL = "all";
@@ -50,7 +50,9 @@ export function useHomeViewModel() {
     useCallback(() => {
       setUnread(hasUnread());
       setHasMatch(getPossibleMatch() !== null);
-      setUserName(getCurrentUser()?.name ?? null);
+      loadProfile()
+        .then((user) => setUserName(user?.name ?? null))
+        .catch((error) => console.log(error));
       // items come from supabase now, so they load when the screen opens or the date filter changes - youssef241784
       getFoundItems(days)
         .then(setFoundItems)
