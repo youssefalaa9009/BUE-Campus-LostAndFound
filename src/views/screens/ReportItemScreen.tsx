@@ -1,4 +1,5 @@
-import { View, Text, ScrollView, Pressable, Platform } from "react-native";
+import { View, Text, ScrollView, Pressable, Platform, KeyboardAvoidingView } from "react-native";
+import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { X, Camera, MapPin } from "lucide-react-native";
 import { Image } from "expo-image";
@@ -13,6 +14,8 @@ export default function ReportItemScreen() {
 
     return (
         <SafeAreaView className="flex-1 bg-surface">
+            {/* moves the form up so the keyboard doesn't cover what you type - youssef241784 */}
+            <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="px-5 pb-10 gap-6">
 
                 {/* 1. header: x button + "report an item" - youssef241784 */}
@@ -75,6 +78,7 @@ export default function ReportItemScreen() {
                             </Pressable>
                         ))}
                     </View>
+                    {vm.errors.category && <Text className="text-sm text-red-600">{vm.errors.category}</Text>}
                 </View>
 
                 {/* 5. "item name" label + textinput - youssef241784 */}
@@ -85,6 +89,7 @@ export default function ReportItemScreen() {
                         onChangeText={vm.setItemName}
                         placeholder="e.g. Car keys with a blue tag"
                     />
+                    {vm.errors.itemName && <Text className="text-sm text-red-600">{vm.errors.itemName}</Text>}
                 </View>
 
                 {/* 6. "description (optional)" label + multiline textinput - youssef241784 */}
@@ -97,6 +102,7 @@ export default function ReportItemScreen() {
                         textAlignVertical="top"
                         multiline
                     />
+                    {vm.errors.description && <Text className="text-sm text-red-600">{vm.errors.description}</Text>}
                 </View>
 
                 {/* 7. "when did you find it?" + date picker - youssef241784 */}
@@ -105,6 +111,7 @@ export default function ReportItemScreen() {
                     <Pressable onPress={vm.openPicker} className="bg-white border border-line rounded-3xl h-14 px-4 justify-center">
                         <Text className="text-ink">{vm.dateLabel}</Text>
                     </Pressable>
+                    {vm.errors.date && <Text className="text-sm text-red-600">{vm.errors.date}</Text>}
                     {Platform.OS === "ios" && vm.showPicker && (
                         <DateTimePicker
                             themeVariant="light"
@@ -128,10 +135,32 @@ export default function ReportItemScreen() {
                             placeholder="Search campus locations"
                             className="flex-1"
                         />
-                        <Pressable onPress={() => {}} className="size-14 rounded-3xl bg-mint items-center justify-center">
-                            <MapPin size={22} color={colors.primary} />
+                        <Pressable onPress={vm.toggleMap} className={`size-14 rounded-3xl items-center justify-center ${vm.showMap ? "bg-primary" : "bg-mint"}`}>
+                            <MapPin size={22} color={vm.showMap ? "white" : colors.primary} />
                         </Pressable>
                     </View>
+
+                    {/* pick the place from a small campus map - youssef241784 */}
+                    {vm.showMap && (
+                        <View className="h-56 rounded-3xl overflow-hidden border border-line">
+                            <MapView
+                                style={{ flex: 1 }}
+                                provider={Platform.OS === "android" ? PROVIDER_GOOGLE : undefined}
+                                initialRegion={vm.mapRegion}
+                            >
+                                {vm.mapPlaces.map((place) => (
+                                    <Marker
+                                        key={place.id}
+                                        coordinate={place.coordinate}
+                                        title={place.name}
+                                        pinColor={place.isSelected ? colors.primary : "red"}
+                                        onPress={() => vm.pickPlace(place.name)}
+                                    />
+                                ))}
+                            </MapView>
+                        </View>
+                    )}
+                    {vm.errors.location && <Text className="text-sm text-red-600">{vm.errors.location}</Text>}
 
                     {vm.showSuggestions && vm.matches.length > 0 && (
                         <View className="bg-white border border-line rounded-3xl overflow-hidden">
@@ -184,21 +213,24 @@ export default function ReportItemScreen() {
                                 onChangeText={vm.setSecurityQuestion}
                                 placeholder="e.g. What's attached to the keyring"
                             />
+                            {vm.errors.securityQuestion && <Text className="text-sm text-red-600">{vm.errors.securityQuestion}</Text>}
                             <FormInput
                                 value={vm.securityAnswer}
                                 onChangeText={vm.setSecurityAnswer}
                                 placeholder="Answer (only you can see this)"
                             />
+                            {vm.errors.securityAnswer && <Text className="text-sm text-red-600">{vm.errors.securityAnswer}</Text>}
                         </View>
                     </>
                 )}
 
                 {/* 12. post found item button - youssef241784 */}
-                <Pressable onPress={() => {}} className="bg-primary rounded-3xl h-14 items-center justify-center">
-                    <Text className="text-white font-semibold text-lg">Post item</Text>
+                <Pressable onPress={vm.postItem} disabled={vm.saving} className="bg-primary rounded-3xl h-14 items-center justify-center">
+                    <Text className="text-white font-semibold text-lg">{vm.saving ? "Posting..." : "Post item"}</Text>
                 </Pressable>
 
             </ScrollView>
+            </KeyboardAvoidingView>
         </SafeAreaView>
     );
 }

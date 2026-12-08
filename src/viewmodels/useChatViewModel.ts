@@ -1,39 +1,87 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { getCurrentUserId } from "@/services/authService";
+import { getItem, getUserName } from "@/services/itemsService";
 import { Alert } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { markReturned } from "@/services/myItemsService";
+import { loadMessages, saveMessages } from "@/utils/lostFoundData";
+import { getMessages, sendMessage as sendToSupabase } from "@/services/chatService";
 
 type Message = {
-  id: number;
+  id: string;
   text: string;
   mine: boolean;
   time: string;
 };
 
-const ITEM_TITLE = "Car keys, blue tag";
 const QUICK_REPLIES = ["On my way", "Running 5 min late", "Can we meet at 3:30?"];
 
+const FIRST_MESSAGES: Message[] = [];
+
 export function useChatViewModel() {
-  const { showCode } = useLocalSearchParams<{ showCode?: string }>();
-  const [messages, setMessages] = useState<Message[]>([
-    { id: 1, text: "Hi! Glad they’re yours. I’m at the food court until 4.", mine: false, time: "11:03" },
-    { id: 2, text: "Thank you so much! I have a lecture until 3:15. Could we meet right after?", mine: true, time: "11:05" },
-    { id: 3, text: "Sure, at the table where I found them.", mine: false, time: "11:06" },
-  ]);
+  const { showCode, itemId, title } = useLocalSearchParams<{ showCode?: string; itemId?: string; title?: string }>();
+  const [messages, setMessages] = useState<Message[]>(FIRST_MESSAGES);
   const [draft, setDraft] = useState("");
   const [pickupCodeVisible, setPickupCodeVisible] = useState(showCode === "1");
+  const [otherName, setOtherName] = useState("Finder");
 
-  function sendMessage(text = draft) {
-    const clean = text.trim();
-    if (!clean) return;
-    setMessages((prev) => [...prev, { id: Date.now(), text: clean, mine: true, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }) }]);
-    setDraft("");
+  // shows the real name of the other student in this item's chat - youssef241784
+  useEffect(() => {
+    if (!itemId) return;
+    Promise.all([getItem(itemId), getCurrentUserId()])
+      .then(async ([item, me]) => {
+        const otherId = item.reporterId === me ? item.claimantId : item.reporterId;
+        if (otherId) setOtherName(await getUserName(otherId));
+      })
+      .catch((error) => console.log(error));
+  }, [itemId]);
+
+  // messages come from supabase and refresh every 4 seconds, a copy is kept on the phone
+  // so the last chat still shows without internet - youssef241784
+  async function refresh() {
+    if (!itemId) return;
+    try {
+      const loaded = await getMessages(itemId);
+      setMessages(loaded);
+      saveMessages(loaded.map((m, i) => ({ id: i, text: m.text, mine: m.mine, time: m.time }))).catch((error) => console.log(error));
+    } catch (error) {
+      console.log(error);
+      const saved = await loadMessages([]);
+      setMessages(saved.map((m) => ({ ...m, id: String(m.id) })));
+    }
   }
 
-  function confirmReturned() {
+  useEffect(() => {
+    refresh();
+    const timer = setInterval(refresh, 4000);
+    return () => clearInterval(timer);
+  }, [itemId]);
+
+  async function sendMessage(text = draft) {
+    const clean = text.trim();
+    if (!clean || !itemId) return;
+    setDraft("");
+    try {
+      await sendToSupabase(itemId, clean);
+      await refresh();
+    } catch (error) {
+      console.log(error);
+      setDraft(clean);
+      Alert.alert("Message not sent", "Check your internet and try again.");
+    }
+  }
+
+  // the chat now knows which item it is about, so returned is saved in supabase - youssef241784
+  async function confirmReturned() {
     setPickupCodeVisible(false);
-    markReturned(ITEM_TITLE);
-    Alert.alert("Marked as returned", "Your item status has been updated.");
+    if (!itemId) return;
+    try {
+      await markReturned(itemId);
+      Alert.alert("Marked as returned", "Your item status has been updated.");
+    } catch (error) {
+      console.log(error);
+      Alert.alert("Couldn't update the item", "Check your internet and try again.");
+    }
   }
 
   function showPickupLocation() {
@@ -48,7 +96,9 @@ export function useChatViewModel() {
   }
 
   return {
-    itemTitle: ITEM_TITLE,
+    itemTitle: title ?? "Your item",
+    otherName,
+    otherInitial: otherName.charAt(0).toUpperCase(),
     quickReplies: QUICK_REPLIES,
     messages,
     draft,
@@ -56,7 +106,7 @@ export function useChatViewModel() {
     sendMessage,
     pickupCodeVisible,
     openPickupCode: () => setPickupCodeVisible(true),
-    openPickup: () => router.push("/QRCodeScan"),
+    openPickup: () => router.push({ pathname: "/QRCodeScan", params: { itemId } }),
     closePickupCode: () => setPickupCodeVisible(false),
     confirmReturned,
     showPickupLocation,

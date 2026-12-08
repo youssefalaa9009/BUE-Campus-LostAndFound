@@ -1,5 +1,5 @@
-import { View, Pressable, Text } from "react-native";
-import { X, KeyRound, ImageIcon, Zap } from "lucide-react-native";
+import { View, Pressable, Text, Image } from "react-native";
+import { X, Camera, ImageIcon, Zap, ZapOff } from "lucide-react-native";
 import { CameraView } from "expo-camera";
 import { useCameraViewModel } from "@/viewmodels/useCameraViewModel";
 
@@ -10,7 +10,7 @@ export default function CameraScreen() {
             <View className="flex-1 bg-black">
                 <View className="flex-1">
                     {vm.hasPermission ? (
-                        <CameraView style={{ flex: 1 }} facing="back"/>
+                        <CameraView ref={vm.cameraRef} style={{ flex: 1 }} facing="back" enableTorch={vm.flashOn} />
                     ) : ( 
                         <View className="flex-1 items-center justify-center gap-4 px-8">
                             <Text className="text-white text-center">We need your camera to photograph the item</Text>
@@ -35,8 +35,8 @@ export default function CameraScreen() {
                                 <Text className="text-white font-semibold">{vm.photoLabel}</Text>
                             </View>
 
-                            <Pressable onPress={() => {}} className="size-12 rounded-2xl bg-black/70 items-center justify-center">
-                                <Zap size={20} color="white" />
+                            <Pressable onPress={vm.toggleFlash} className="size-12 rounded-2xl bg-black/70 items-center justify-center">
+                                {vm.flashOn ? <Zap size={20} color="white" /> : <ZapOff size={20} color="white" />}
                             </Pressable>
 
                         </View>
@@ -58,16 +58,20 @@ export default function CameraScreen() {
                             {/* Bottom bar */}
 
                 <View className="h-36 bg-neutral-900 flex-row items-center justify-between px-10">
-                    <View className="size-14 rounded-xl border-2 border-white/80 items-center justify-center">
-                        <KeyRound size={20} color="white" />
-
+                    {/* last photo taken - youssef241784 */}
+                    <View className="size-14 rounded-xl border-2 border-white/80 items-center justify-center overflow-hidden">
+                        {vm.lastPhoto ? (
+                            <Image source={{ uri: vm.lastPhoto }} className="size-full" />
+                        ) : (
+                            <Camera size={20} color="white" />
+                        )}
                     </View>
 
-                    <Pressable onPress={() => {}} className="size-20 rounded-full border-4 border-white items-center justify-center">
+                    <Pressable onPress={vm.takePhoto} className="size-20 rounded-full border-4 border-white items-center justify-center">
                          <View className="size-16 rounded-full bg-white" />
                     </Pressable>
 
-                    <Pressable onPress={() => {}} className="size-14 rounded-full bg-white/10 items-center justify-center">
+                    <Pressable onPress={vm.pickFromGallery} className="size-14 rounded-full bg-white/10 items-center justify-center">
                           <ImageIcon size={22} color="white" />
                     </Pressable>
                 </View>

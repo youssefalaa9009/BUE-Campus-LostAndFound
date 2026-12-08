@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Image } from "expo-image";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { palette as C } from "@/constants/palette";
 import ActionButton from "@/views/components/ActionButton";
@@ -12,36 +13,59 @@ export default function ItemDetailsScreen() {
 
   return (
     <SafeAreaView style={styles.app} edges={["top"]}>
-      <ScrollView style={styles.page} contentContainerStyle={styles.detailsContent} showsVerticalScrollIndicator={false}>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.page} contentContainerStyle={styles.detailsContent} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
           <View style={styles.heroTop}>
             <BackButton onPress={vm.goBack} />
             <Pressable style={styles.circleButton} onPress={vm.share}><Text style={styles.shareIcon}>↥</Text></Pressable>
           </View>
-          <View style={styles.keyArt}><Text style={styles.keyEmoji}>⚿</Text></View>
-          <View style={styles.dots}><View style={styles.dotActive} /><View style={styles.dot} /></View>
+          {/* the first photo of the item, or its category icon if it has none - youssef241784 */}
+          {vm.photo
+            ? <Image source={{ uri: vm.photo }} style={styles.photo} contentFit="cover" />
+            : <View style={styles.keyArt}><vm.categoryIcon size={110} color={C.green} /></View>}
         </View>
         <View style={styles.detailBody}>
-          <View style={styles.statusPill}><Text style={styles.statusPillText}>Found</Text></View>
+          {vm.loading && <Text style={styles.description}>Loading item...</Text>}
+          {vm.loadError && <Text style={styles.description}>Couldn't load this item. Go back and try again.</Text>}
+          <View style={styles.statusPill}><Text style={styles.statusPillText}>{vm.statusLabel}</Text></View>
           <Text style={styles.detailTitle}>{vm.detailTitle}</Text>
           <View style={styles.infoRow}>
-            <View style={styles.infoCard}><Text style={styles.infoLabel}>Found at</Text><Text style={styles.infoValue}>Food court,{"\n"}counter 3</Text></View>
-            <View style={styles.infoCard}><Text style={styles.infoLabel}>Date found</Text><Text style={styles.infoValue}>Today, 10:40</Text></View>
+            <View style={styles.infoCard}><Text style={styles.infoLabel}>{vm.placeLabel}</Text><Text style={styles.infoValue}>{vm.place}</Text></View>
+            <View style={styles.infoCard}><Text style={styles.infoLabel}>{vm.dateLabel}</Text><Text style={styles.infoValue}>{vm.when}</Text></View>
           </View>
-          <Text style={styles.description}>Three keys on a ring with a blue rubber tag, left on a table after lunch. Nour is keeping them safe until the owner claims them.</Text>
+          <Text style={styles.description}>{vm.description}</Text>
           <View style={styles.posterCard}>
-            <Avatar letter="N" />
-            <View style={{ flex: 1 }}><Text style={styles.posterName}>Posted by Nour · Engineering</Text><Text style={styles.posterSub}>Verified BUE account</Text></View>
+            <Avatar letter={vm.posterInitial} />
+            <View style={{ flex: 1 }}><Text style={styles.posterName}>Posted by {vm.posterName}</Text><Text style={styles.posterSub}>Verified BUE account</Text></View>
           </View>
+
+          {/* security question: the owner must answer it to claim the item - youssef241784 */}
+          {vm.answerOpen && (
+            <View style={styles.answerCard}>
+              <Text style={styles.posterName}>Security question</Text>
+              <Text style={styles.description}>{vm.question}</Text>
+              <TextInput value={vm.answer} onChangeText={vm.setAnswer} placeholder="Your answer" placeholderTextColor={C.muted} style={styles.answerInput} />
+              {vm.answerError !== "" && <Text style={styles.answerError}>{vm.answerError}</Text>}
+              <ActionButton title={vm.checking ? "Checking..." : "Submit answer"} onPress={vm.submitAnswer} />
+              <Pressable onPress={vm.closeAnswer}><Text style={styles.cancelText}>Cancel</Text></Pressable>
+            </View>
+          )}
           <View style={styles.spacerLarge} />
         </View>
         <View style={styles.bottomAction}><ActionButton title={vm.claimLabel} onPress={vm.claim} /></View>
       </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  photo: { width: "100%", height: 220, borderRadius: 24 },
+  answerCard: { gap: 10, padding: 16, borderRadius: 20, borderWidth: 1, borderColor: colors.line, backgroundColor: "white", marginTop: 16 },
+  answerInput: { height: 48, borderRadius: 16, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 14, color: C.text },
+  answerError: { color: "#dc2626", fontSize: 13 },
+  cancelText: { color: C.muted, textAlign: "center", paddingVertical: 6 },
   app: { flex: 1, backgroundColor: C.mint },
   page: { flex: 1, backgroundColor: C.background },
   detailsContent: { paddingBottom: 0 },

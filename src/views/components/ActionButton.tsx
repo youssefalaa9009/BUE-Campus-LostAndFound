@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text } from "react-native";
+import { StyleSheet, Text, TouchableOpacity } from "react-native";
 import { palette as C } from "@/constants/palette";
 
 type Props = {
@@ -10,9 +10,10 @@ type Props = {
 
 export default function ActionButton({ title, onPress, light = false, compact = false }: Props) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.button, light && styles.buttonLight, compact && styles.buttonCompact, pressed && styles.pressed]}>
+    // touchableopacity with a normal style array, the style function on pressable lost the green background - youssef241784
+    <TouchableOpacity accessibilityRole="button" onPress={onPress} activeOpacity={0.75} style={[styles.button, light && styles.buttonLight, compact && styles.buttonCompact]}>
       <Text style={[styles.buttonText, light && styles.buttonTextLight, compact && styles.buttonTextCompact]}>{title}</Text>
-    </Pressable>
+    </TouchableOpacity>
   );
 }
 
@@ -23,5 +24,4 @@ const styles = StyleSheet.create({
   buttonText: { color: C.white, fontSize: 18, fontWeight: "700" },
   buttonTextLight: { color: C.green },
   buttonTextCompact: { fontSize: 15 },
-  pressed: { opacity: 0.75, transform: [{ scale: 0.99 }] },
 });

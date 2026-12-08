@@ -7,7 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { Bell, Headphones, IdCard, Search, Filter } from "lucide-react-native";
+import { Bell, Headphones, MessageCircle, Search, Filter, X } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import NavBar from "@/views/components/NavBar";
 import { useHomeViewModel } from "@/viewmodels/useHomeViewModel";
@@ -26,16 +26,28 @@ export default function HomeScreen() {
       >
         <View style={styles.header}>
           <View style={styles.headerText}>
-            <Text style={styles.greeting}>Good Morning, User</Text>
+            <Text style={styles.greeting}>{vm.greeting}</Text>
             <Text style={styles.heading}>What are you{"\n"}looking for?</Text>
           </View>
+
+          {/* chats button next to the bell - youssef241784 */}
+          <TouchableOpacity
+            style={[styles.notificationButton, { marginRight: 10 }]}
+            onPress={vm.openChats}
+            accessibilityRole="button"
+            accessibilityLabel="Chats"
+          >
+            <MessageCircle size={22} color={colors.ink}/>
+          </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.notificationButton}
             onPress={vm.openNotifications}
+            accessibilityRole="button"
+            accessibilityLabel={vm.hasUnread ? "Notifications, unread" : "Notifications"}
           >
            <Bell size={22} color={colors.ink}/>
-            <View style={styles.notificationDot} />
+            {vm.hasUnread && <View style={styles.notificationDot} />}
           </TouchableOpacity>
         </View>
         <View style={styles.searchContainer}>
@@ -45,52 +57,89 @@ export default function HomeScreen() {
             placeholder="Search items, e.g keys"
             placeholderTextColor={colors.muted}
             returnKeyType="search"
+            value={vm.search}
+            onChangeText={vm.setSearch}
+            autoCorrect={false}
           />
+          {vm.search !== "" && (
+            <TouchableOpacity
+              style={styles.clearButton}
+              onPress={vm.clearSearch}
+              accessibilityRole="button"
+              accessibilityLabel="Clear search"
+            >
+              <X size={16} color={colors.muted} />
+            </TouchableOpacity>
+          )}
           <TouchableOpacity
-            style={styles.filterButton}
-            onPress={() => console.log("Open filters")}
+            style={[styles.filterButton, (vm.filtersOpen || vm.filtersActive) && styles.filterButtonActive]}
+            onPress={vm.toggleFilters}
+            accessibilityRole="button"
+            accessibilityLabel="Filters"
+            accessibilityState={{ expanded: vm.filtersOpen }}
           >
-            <Filter size={17} color={colors.primary} />
+            <Filter size={17} color={vm.filtersOpen || vm.filtersActive ? "#FFFFFF" : colors.primary} />
           </TouchableOpacity>
         </View>
+        {vm.filtersOpen && (
+          <View style={styles.filterPanel}>
+            <Text style={styles.filterLabel}>Found within</Text>
+            <View style={styles.filterOptions}>
+              {vm.dateRanges.map((range) => (
+                <TouchableOpacity
+                  key={range.label}
+                  style={range.selected ? styles.activeCategory : styles.category}
+                  onPress={() => vm.selectDays(range.days)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: range.selected }}
+                >
+                  <Text style={range.selected ? styles.activeCategorytext : styles.categoryText}>
+                    {range.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        )}
+        {vm.hasMatch && (
         <TouchableOpacity
           style={styles.matchCard}
           onPress={vm.openMatches}
+          accessibilityRole="button"
         >
           <View style={styles.matchIconBox}>
             <Headphones size={25} color={colors.primary}/>
           </View>
           <View style={styles.matchTextContainer}>
-            <Text style={styles.matchTitle}>We found 2 possible matches.</Text>
+            <Text style={styles.matchTitle}>We found a possible match.</Text>
             <Text style={styles.matchDescription}>
-              For your white earphones case
+              For your {vm.matchFor}
             </Text>
           </View>
           <View style={styles.viewButton}>
             <Text style={styles.viewButtonText}>View</Text>
           </View>
         </TouchableOpacity>
+        )}
         <ScrollView
           horizontal={true}
           showsHorizontalScrollIndicator={false}
           style={styles.categoryScroll}
           contentContainerStyle={styles.categoryContainer}
         >
-          <TouchableOpacity style={styles.activeCategory}>
-            <Text style={styles.activeCategorytext}>All</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.category}>
-            <Text style={styles.categoryText}>ID cards</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.category}>
-            <Text style={styles.categoryText}>Keys</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.category}>
-            <Text style={styles.categoryText}>Earphones</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.category}>
-            <Text style={styles.categoryText}>Bags</Text>
-          </TouchableOpacity>
+          {vm.categories.map((category) => (
+            <TouchableOpacity
+              key={category.id}
+              style={category.selected ? styles.activeCategory : styles.category}
+              onPress={() => vm.selectCategory(category.id)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: category.selected }}
+            >
+              <Text style={category.selected ? styles.activeCategorytext : styles.categoryText}>
+                {category.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
         </ScrollView>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Recently found</Text>
@@ -98,24 +147,33 @@ export default function HomeScreen() {
             <Text style={styles.mapLink}>See on map</Text>
           </TouchableOpacity>
         </View>
-        <View style={styles.itemsGrid}>
-          <TouchableOpacity style={styles.itemsCard}>
-            <View style={styles.itemImage}>
-              <IdCard size={36} color={colors.primary}/>
-            </View>
-            <Text style={styles.itemName}>Student ID Card</Text>
-            <Text style={styles.itemLocation}>Library, 2nd floor</Text>
-            <Text style={styles.itemTime}>12 min ago</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.itemsCard}>
-            <View style={styles.itemImage}>
-              <Headphones size={36} color={colors.primary}/>
-            </View>
-            <Text style={styles.itemName}>Headphones</Text>
-            <Text style={styles.itemLocation}>Engineering, 1st floor</Text>
-            <Text style={styles.itemTime}>34 min ago</Text>
-          </TouchableOpacity>
-        </View>
+        {vm.items.length === 0 ? (
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyTitle}>No items found</Text>
+            <Text style={styles.emptyText}>
+              Try another search, category or date range.
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.itemsGrid}>
+            {vm.items.map((item) => (
+              <TouchableOpacity
+                key={item.id}
+                style={styles.itemsCard}
+                onPress={() => vm.openItem(item.id)}
+                accessibilityRole="button"
+                accessibilityLabel={`${item.name}, ${item.place}, ${item.time}`}
+              >
+                <View style={styles.itemImage}>
+                  <item.icon size={36} color={colors.primary}/>
+                </View>
+                <Text style={styles.itemName}>{item.name}</Text>
+                <Text style={styles.itemLocation}>{item.place}</Text>
+                <Text style={styles.itemTime}>{item.time}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
       </ScrollView>
       <NavBar
         activeTab="Home"
@@ -201,6 +259,54 @@ const styles = StyleSheet.create({
     backgroundColor: colors.mint,
     justifyContent: "center",
     alignItems: "center",
+  },
+  filterButtonActive: {
+    backgroundColor: colors.primary,
+  },
+  clearButton: {
+    width: 32,
+    height: 32,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  filterPanel: {
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 16,
+    padding: 12,
+    marginTop: -8,
+    marginBottom: 18,
+  },
+  filterLabel: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: colors.ink,
+    marginBottom: 8,
+  },
+  filterOptions: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  emptyState: {
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 22,
+    paddingVertical: 28,
+    paddingHorizontal: 20,
+    alignItems: "center",
+  },
+  emptyTitle: {
+    fontSize: 15,
+    fontWeight: "800",
+    color: colors.ink,
+    marginBottom: 4,
+  },
+  emptyText: {
+    fontSize: 12,
+    color: colors.muted,
+    textAlign: "center",
   },
   matchCard: {
     flexDirection: "row",

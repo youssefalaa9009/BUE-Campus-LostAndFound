@@ -1,4 +1,4 @@
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { palette as C } from "@/constants/palette";
 import ActionButton from "@/views/components/ActionButton";
@@ -12,11 +12,11 @@ export default function ChatScreen() {
 
   return (
     <SafeAreaView style={styles.app}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={12}>
+      <KeyboardAvoidingView style={styles.flex} behavior="padding" keyboardVerticalOffset={12}>
         <View style={styles.chatHeader}>
           <BackButton onPress={vm.goBack} />
-          <Avatar letter="N" />
-          <View style={styles.chatPerson}><Text style={styles.chatName}>Nour</Text><Text style={styles.chatPresence}>Found your keys · Online</Text></View>
+          <Avatar letter={vm.otherInitial} />
+          <View style={styles.chatPerson}><Text style={styles.chatName}>{vm.otherName}</Text><Text style={styles.chatPresence}>About {vm.itemTitle}</Text></View>
           <ActionButton title="Pickup code" compact onPress={vm.openPickup} />
         </View>
         <View style={styles.chatItemStrip}>
@@ -41,7 +41,7 @@ export default function ChatScreen() {
         </View>
         <View style={styles.composer}>
           <Pressable style={styles.locationButton} onPress={vm.shareLocation}><Text style={styles.locationButtonText}>⌖</Text></Pressable>
-          <TextInput value={vm.draft} onChangeText={vm.setDraft} placeholder="Message Nour" placeholderTextColor={C.muted} style={styles.messageInput} returnKeyType="send" onSubmitEditing={() => vm.sendMessage()} />
+          <TextInput value={vm.draft} onChangeText={vm.setDraft} placeholder={`Message ${vm.otherName}`} placeholderTextColor={C.muted} style={styles.messageInput} returnKeyType="send" onSubmitEditing={() => vm.sendMessage()} />
           <Pressable style={styles.sendButton} onPress={() => vm.sendMessage()} accessibilityLabel="Send message"><Text style={styles.sendIcon}>➤</Text></Pressable>
         </View>
         <Text style={styles.safetyNote}>For your safety, meet in a public place on campus.</Text>

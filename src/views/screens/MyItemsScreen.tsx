@@ -22,7 +22,7 @@ export default function MyItemsScreen() {
           <View key={item.id} style={styles.itemCard}>
             <View style={styles.itemHeading}>
               <IconTile icon={item.icon} />
-              <Pressable style={styles.itemTitleWrap} onPress={() => vm.openDetails(item.title)}><Text style={styles.itemTitle}>{item.title}</Text><Text style={styles.itemSubtitle}>{item.subtitle}</Text></Pressable>
+              <Pressable style={styles.itemTitleWrap} onPress={() => vm.openDetails(item.id)}><Text style={styles.itemTitle}>{item.title}</Text><Text style={styles.itemSubtitle}>{item.subtitle}</Text></Pressable>
               <View style={styles.lostBadge}><Text style={styles.lostBadgeText}>{item.badge}</Text></View>
             </View>
             <ItemProgress step={item.step} />
