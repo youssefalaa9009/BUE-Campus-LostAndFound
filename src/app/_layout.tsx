@@ -7,6 +7,8 @@ export default function RootLayout() {
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="index" />
+      <Stack.Screen name="login" options={tabScreen} />
+      <Stack.Screen name="register" />
       <Stack.Screen name="Homescreen" options={tabScreen} />
       <Stack.Screen name="campusMap" options={tabScreen} />
       <Stack.Screen name="myItems" options={tabScreen} />
