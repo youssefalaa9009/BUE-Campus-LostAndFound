@@ -23,7 +23,7 @@ export default function ItemDetailsScreen() {
           {/* the first photo of the item, or its category icon if it has none - youssef241784 */}
           {vm.photo
             ? <Image source={{ uri: vm.photo }} style={styles.photo} contentFit="cover" />
-            : <View style={styles.keyArt}><Text style={styles.keyEmoji}>{vm.icon}</Text></View>}
+            : <View style={styles.keyArt}><vm.categoryIcon size={110} color={C.green} /></View>}
         </View>
         <View style={styles.detailBody}>
           {vm.loading && <Text style={styles.description}>Loading item...</Text>}
