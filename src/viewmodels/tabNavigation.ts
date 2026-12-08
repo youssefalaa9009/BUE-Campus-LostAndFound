@@ -4,6 +4,7 @@ const TAB_ROUTES = {
   Home: "/Homescreen",
   Map: "/campusMap",
   "My Items": "/myItems",
+  Profile: "/profile",
 } as const;
 
 export function goToTab(tab: string) {
