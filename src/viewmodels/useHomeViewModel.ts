@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { router, useFocusEffect } from "expo-router";
 import { CATEGORIES } from "@/constants/categories";
 import { CAMPUS_LOCATIONS } from "@/constants/locations";
-import { MAP_BUILDINGS } from "@/constants/mapData";
+import { Item } from "@/models/item";
 import { getFoundItems } from "@/services/itemsService";
 import { getPossibleMatch, hasUnread } from "@/services/notificationsService";
 import { getCurrentUser } from "@/services/profileService";
@@ -33,11 +33,7 @@ function timeAgo(date: Date) {
 }
 
 function placeName(locationId: string) {
-  return (
-    MAP_BUILDINGS.find((b) => b.id === locationId)?.label ??
-    CAMPUS_LOCATIONS.find((l) => l.id === locationId)?.name ??
-    "On campus"
-  );
+  return CAMPUS_LOCATIONS.find((l) => l.id === locationId)?.name ?? "On campus";
 }
 
 export function useHomeViewModel() {
@@ -48,18 +44,23 @@ export function useHomeViewModel() {
   const [unread, setUnread] = useState(hasUnread());
   const [hasMatch, setHasMatch] = useState(getPossibleMatch() !== null);
   const [userName, setUserName] = useState(getCurrentUser()?.name ?? null);
+  const [foundItems, setFoundItems] = useState<Item[]>([]);
 
   useFocusEffect(
     useCallback(() => {
       setUnread(hasUnread());
       setHasMatch(getPossibleMatch() !== null);
       setUserName(getCurrentUser()?.name ?? null);
-    }, [])
+      // items come from supabase now, so they load when the screen opens or the date filter changes - youssef241784
+      getFoundItems(days)
+        .then(setFoundItems)
+        .catch((error) => console.log(error));
+    }, [days])
   );
 
   const query = search.trim().toLowerCase();
 
-  const items = getFoundItems(days)
+  const items = foundItems
     .filter((item) => category === ALL || item.category === category)
     .map((item) => {
       const itemCategory = CATEGORIES.find((c) => c.id === item.category) ?? CATEGORIES[CATEGORIES.length - 1];
