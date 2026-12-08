@@ -1,5 +1,6 @@
-import { View, Text, TextInput, Pressable } from "react-native";
+import { View, Text, TextInput, Pressable, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
 import colors from "@/constants/colors";
 import NavBar from "@/views/components/NavBar";
 import BackButton from "@/views/components/BackButton";
@@ -14,43 +15,34 @@ export default function CampusMapScreen() {
             {/* map area - youssef241784 */}
             <View className="flex-1">
 
-                {/* roads: fixed positions - youssef241784 */}
-                <View className="absolute top-0 bottom-0 left-[47%] w-[5%] bg-white" />
-                <View className="absolute left-0 right-0 top-[36%] h-[3%] bg-white" />
-                <View className="absolute left-0 right-0 top-[59%] h-[3%] bg-white" />
-
-                {/* buildings: positions come from data - youssef241784 */}
-                {vm.buildings.map((b) => (
-                    <View
-                        key={b.id}
-                        className="absolute bg-white rounded-2xl border border-line p-2"
-                        style={{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%` }}
-                    >
-                        <Text className="text-xs font-semibold text-ink">{b.label}</Text>
-                    </View>
-                ))}
-
-                {/* pins: one per found item, centred on its building - youssef241784 */}
-                {vm.pins.map((pin) => {
-                    const size = pin.isSelected ? 52 : 40;
-                    return (
-                        <Pressable
-                            key={pin.id}
-                            onPress={() => vm.selectPin(pin.id)}
-                            className={`absolute rounded-full bg-primary items-center justify-center ${pin.isSelected ? "border-4 border-mint" : "border-2 border-white"}`}
-                            style={{
-                                left: `${pin.building.x + pin.building.w / 2}%`,
-                                top: `${pin.building.y + pin.building.h / 2}%`,
-                                width: size,
-                                height: size,
-                                marginLeft: -size / 2,
-                                marginTop: -size / 2,
-                            }}
-                        >
-                            <pin.icon size={18} color="white" />
-                        </Pressable>
-                    );
-                })}
+                {/* google map (google on android, apple maps on ios expo go) - youssef241784 */}
+                <MapView
+                    style={{ flex: 1 }}
+                    provider={Platform.OS === "android" ? PROVIDER_GOOGLE : undefined}
+                    initialRegion={vm.region}
+                    onPress={vm.clearSelection}
+                >
+                    {vm.markers.map((marker) => {
+                        const size = marker.isSelected ? 52 : 40;
+                        return (
+                            <Marker
+                                key={marker.id}
+                                coordinate={marker.coordinate}
+                                onPress={(e) => {
+                                    e.stopPropagation();
+                                    vm.selectMarker(marker.id);
+                                }}
+                            >
+                                <View
+                                    className={`rounded-full bg-primary items-center justify-center ${marker.isSelected ? "border-4 border-mint" : "border-2 border-white"}`}
+                                    style={{ width: size, height: size }}
+                                >
+                                    <marker.icon size={18} color="white" />
+                                </View>
+                            </Marker>
+                        );
+                    })}
+                </MapView>
 
                 {/* item card: shows the selected pin's item - youssef241784 */}
                 {vm.selectedCard && (
@@ -86,16 +78,31 @@ export default function CampusMapScreen() {
                 <View className="flex-row gap-3">
                     <BackButton onPress={vm.goBack} />
                     <TextInput
+                        value={vm.search}
+                        onChangeText={vm.setSearch}
                         placeholder="Search buildings or items"
                         placeholderTextColor={colors.muted}
                         className="flex-1 h-12 bg-white rounded-2xl px-4 text-ink"
                     />
                 </View>
 
-                {/* found items - youssef241784 */}
+                {/* found items, also shows loading and error - youssef241784 */}
                 <View className="self-start flex-row items-center gap-2 bg-white rounded-full px-3 py-2">
                     <View className="size-2.5 rounded-full bg-primary" />
-                    <Text className="text-sm font-semibold text-ink">{vm.foundCount} found items - last 7 days</Text>
+                    <Text className="text-sm font-semibold text-ink">
+                        {vm.loading
+                            ? "Loading items..."
+                            : vm.loadError
+                                ? "Couldn't load items"
+                                : vm.noResults
+                                    ? "No items found"
+                                    : `${vm.foundCount} found items - last 7 days`}
+                    </Text>
+                    {vm.loadError && (
+                        <Pressable onPress={vm.retry}>
+                            <Text className="text-sm font-semibold text-primary">Retry</Text>
+                        </Pressable>
+                    )}
                 </View>
             </View>
 
