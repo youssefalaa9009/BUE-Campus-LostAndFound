@@ -13,3 +13,9 @@ export type Item = {
     heldAt?: HeldAt;
     photos: string[];
 };
+
+// what the report form sends when posting an item - youssef241784
+export type NewItem = Omit<Item, "id"> & {
+    securityQuestion?: string;
+    securityAnswer?: string;
+};
