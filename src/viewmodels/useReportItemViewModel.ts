@@ -3,7 +3,7 @@ import { Alert, Platform } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
-import { CAMPUS_LOCATIONS } from "@/constants/locations";
+import { CAMPUS_CENTER, CAMPUS_LOCATIONS } from "@/constants/locations";
 import { CATEGORIES } from "@/constants/categories";
 import { MAX_PHOTOS } from "@/constants/photos";
 import { ItemMode, HeldAt } from "@/models/item";
@@ -19,6 +19,7 @@ export function useReportItemViewModel() {
     const [foundAt, setFoundAt] = useState(new Date());
     const [showPicker, setShowPicker] = useState(false);
     const [location, setLocation] = useState("");
+    const [showMap, setShowMap] = useState(false);
     const [heldAt, setHeldAt] = useState<HeldAt>("finder");
     const [securityQuestion, setSecurityQuestion] = useState("");
     const [securityAnswer, setSecurityAnswer] = useState("");
@@ -40,6 +41,14 @@ export function useReportItemViewModel() {
         place.detail.toLowerCase().includes(query)
     );
     const showSuggestions = location !== "" && !CAMPUS_LOCATIONS.some((place) => place.name === location);
+
+    // the small map shows every campus place, tapping one picks it like the search list - youssef241784
+    const mapPlaces = CAMPUS_LOCATIONS.map((place) => ({
+        id: place.id,
+        name: place.name,
+        coordinate: { latitude: place.latitude, longitude: place.longitude },
+        isSelected: place.name === location,
+    }));
 
     function openPicker() {
         if (Platform.OS === "android") {
@@ -132,6 +141,12 @@ export function useReportItemViewModel() {
         location,
         setLocation: (value: string) => { setLocation(value); clearError("location"); },
         matches, showSuggestions,
+
+        showMap,
+        toggleMap: () => setShowMap(!showMap),
+        mapRegion: { ...CAMPUS_CENTER, latitudeDelta: 0.006, longitudeDelta: 0.012 },
+        mapPlaces,
+        pickPlace: (name: string) => { setLocation(name); clearError("location"); },
 
         heldAt, setHeldAt,
         securityQuestion,

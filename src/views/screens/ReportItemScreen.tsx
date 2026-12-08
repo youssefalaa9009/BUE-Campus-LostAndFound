@@ -1,4 +1,5 @@
-import { View, Text, ScrollView, Pressable, Platform } from "react-native";
+import { View, Text, ScrollView, Pressable, Platform, KeyboardAvoidingView } from "react-native";
+import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { X, Camera, MapPin } from "lucide-react-native";
 import { Image } from "expo-image";
@@ -13,6 +14,8 @@ export default function ReportItemScreen() {
 
     return (
         <SafeAreaView className="flex-1 bg-surface">
+            {/* moves the form up so the keyboard doesn't cover what you type - youssef241784 */}
+            <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="px-5 pb-10 gap-6">
 
                 {/* 1. header: x button + "report an item" - youssef241784 */}
@@ -132,10 +135,31 @@ export default function ReportItemScreen() {
                             placeholder="Search campus locations"
                             className="flex-1"
                         />
-                        <Pressable onPress={() => {}} className="size-14 rounded-3xl bg-mint items-center justify-center">
-                            <MapPin size={22} color={colors.primary} />
+                        <Pressable onPress={vm.toggleMap} className={`size-14 rounded-3xl items-center justify-center ${vm.showMap ? "bg-primary" : "bg-mint"}`}>
+                            <MapPin size={22} color={vm.showMap ? "white" : colors.primary} />
                         </Pressable>
                     </View>
+
+                    {/* pick the place from a small campus map - youssef241784 */}
+                    {vm.showMap && (
+                        <View className="h-56 rounded-3xl overflow-hidden border border-line">
+                            <MapView
+                                style={{ flex: 1 }}
+                                provider={Platform.OS === "android" ? PROVIDER_GOOGLE : undefined}
+                                initialRegion={vm.mapRegion}
+                            >
+                                {vm.mapPlaces.map((place) => (
+                                    <Marker
+                                        key={place.id}
+                                        coordinate={place.coordinate}
+                                        title={place.name}
+                                        pinColor={place.isSelected ? colors.primary : "red"}
+                                        onPress={() => vm.pickPlace(place.name)}
+                                    />
+                                ))}
+                            </MapView>
+                        </View>
+                    )}
                     {vm.errors.location && <Text className="text-sm text-red-600">{vm.errors.location}</Text>}
 
                     {vm.showSuggestions && vm.matches.length > 0 && (
@@ -206,6 +230,7 @@ export default function ReportItemScreen() {
                 </Pressable>
 
             </ScrollView>
+            </KeyboardAvoidingView>
         </SafeAreaView>
     );
 }
