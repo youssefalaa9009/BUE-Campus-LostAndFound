@@ -6,6 +6,7 @@ import {
   getEarlierNotifications,
   getPossibleMatch,
   hasUnread,
+  loadNotifications,
   markAllRead,
 } from "@/services/notificationsService";
 import { goBackOrHome } from "@/viewmodels/tabNavigation";
@@ -16,8 +17,12 @@ export function useNotificationsViewModel() {
 
   useFocusEffect(
     useCallback(() => {
-      setMatch(getPossibleMatch());
-      setUnread(hasUnread());
+      loadNotifications()
+        .then(() => {
+          setMatch(getPossibleMatch());
+          setUnread(hasUnread());
+        })
+        .catch((error) => console.log(error));
     }, [])
   );
 
@@ -33,7 +38,7 @@ export function useNotificationsViewModel() {
 
   function viewMatchedItem() {
     if (!match) return;
-    router.push({ pathname: "/itemDetails", params: { title: match.foundItemTitle } });
+    router.push({ pathname: "/itemDetails", params: { id: match.foundItemId } });
   }
 
   return {

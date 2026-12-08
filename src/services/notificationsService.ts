@@ -1,4 +1,7 @@
-import { FoundItem, isPossibleMatch, LostAlert, matchReasons } from "@/domain/rules/matchScore";
+import { FoundItem, isPossibleMatch, LostAlert, matchReasons, matchScore } from "@/domain/rules/matchScore";
+import { findLocation } from "@/constants/locations";
+import { getCurrentUserId } from "@/services/authService";
+import { getFoundItems, getMyPosts } from "@/services/itemsService";
 
 export type EarlierNotificationType = "check" | "security" | "location" | "reminder";
 
@@ -13,47 +16,77 @@ export type PossibleMatch = {
   alertText: string;
   foundText: string;
   foundItemTitle: string;
+  foundItemId: string;
+  lostItemTitle: string;
   reasons: string[];
   time: string;
 };
 
 const DAY = 24 * 60 * 60 * 1000;
 
-const alerts = ["White earphones case", "Black umbrella"];
+let alerts: string[] = [];
+let match: PossibleMatch | null = null;
+let earlier: EarlierNotification[] = [];
+let unread = false;
+let dismissedIds: string[] = [];
 
-// The user's lost alert and the newest found post it is compared against.
-const earphonesAlert: LostAlert = {
-  category: "earphones",
-  building: "D",
-  lostAt: new Date(Date.now() - 2 * DAY),
-  colour: "white",
-};
+function dayLabel(date: Date) {
+  return date.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
+}
 
-const foundEarphones: FoundItem = {
-  category: "earphones",
-  building: "D",
-  foundAt: new Date(Date.now() - 8 * 60 * 1000),
-  colour: "white",
-};
+function minutesAgo(date: Date) {
+  const minutes = Math.max(0, Math.round((Date.now() - date.getTime()) / 60000));
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  return hours < 24 ? `${hours} h ago` : `${Math.floor(hours / 24)} days ago`;
+}
 
-let match: PossibleMatch | null = isPossibleMatch(earphonesAlert, foundEarphones)
-  ? {
-      alertText: "Lost near lecture halls, Monday",
-      foundText: "Found in lecture hall B, today",
-      foundItemTitle: "White earphones",
-      reasons: matchReasons(earphonesAlert, foundEarphones),
-      time: "8 min ago",
+// builds the notifications from supabase: my lost items are compared with recent
+// found items using matchScore, and my claims and returns become the earlier list - youssef241784
+export async function loadNotifications() {
+  const userId = await getCurrentUserId();
+  if (!userId) return;
+
+  const [myPosts, found] = await Promise.all([getMyPosts(userId), getFoundItems(30)]);
+  const myLost = myPosts.filter((item) => item.mode === "lost" && item.status === "open");
+  alerts = myLost.map((item) => item.name);
+
+  let best: PossibleMatch | null = null;
+  let bestScore = 0;
+  for (const lostItem of myLost) {
+    const alert: LostAlert = { category: lostItem.category, building: lostItem.locationId, lostAt: lostItem.happenedAt };
+    for (const foundItem of found) {
+      if (dismissedIds.includes(foundItem.id)) continue;
+      const candidate: FoundItem = { category: foundItem.category, building: foundItem.locationId, foundAt: foundItem.happenedAt };
+      const score = matchScore(alert, candidate);
+      if (isPossibleMatch(alert, candidate) && score > bestScore) {
+        bestScore = score;
+        best = {
+          alertText: `Lost at ${findLocation(lostItem.locationId)?.name ?? "campus"}, ${dayLabel(lostItem.happenedAt)}`,
+          foundText: `Found at ${findLocation(foundItem.locationId)?.name ?? "campus"}, ${dayLabel(foundItem.happenedAt)}`,
+          foundItemTitle: foundItem.name,
+          foundItemId: foundItem.id,
+          lostItemTitle: lostItem.name,
+          reasons: matchReasons(alert, candidate),
+          time: minutesAgo(foundItem.happenedAt),
+        };
+      }
     }
-  : null;
+  }
+  match = best;
 
-const earlier: EarlierNotification[] = [
-  { id: "1", type: "check", message: "Your claim for the calculator was confirmed. Your pickup code is 7310.", when: "Yesterday, 14:05" },
-  { id: "2", type: "security", message: "The owner of the ID card answered your security question correctly.", when: "Yesterday, 11:20" },
-  { id: "3", type: "location", message: "New item found near you: black umbrella, Main building.", when: "Mon, 09:48" },
-  { id: "4", type: "reminder", message: "Your water bottle alert ends in 3 days. Keep it on?", when: "Sun, 18:30" },
-];
+  earlier = myPosts.flatMap((item): EarlierNotification[] => {
+    const when = dayLabel(item.happenedAt);
+    if (item.status === "returned") return [{ id: item.id, type: "check", message: `${item.name} was marked as returned.`, when }];
+    if (item.status === "claimed" && item.claimantId === userId) {
+      return [{ id: item.id, type: "check", message: `Your claim for ${item.name} was confirmed. Your pickup code is ${item.pickupCode}.`, when }];
+    }
+    if (item.status === "claimed") return [{ id: item.id, type: "security", message: `The owner of ${item.name} answered your security question correctly.`, when }];
+    return [];
+  });
 
-let unread = true;
+  unread = match !== null || earlier.length > 0;
+}
 
 export function getAlerts(): string[] {
   return alerts;
@@ -64,6 +97,7 @@ export function getPossibleMatch(): PossibleMatch | null {
 }
 
 export function dismissMatch() {
+  if (match) dismissedIds = [...dismissedIds, match.foundItemId];
   match = null;
 }
 

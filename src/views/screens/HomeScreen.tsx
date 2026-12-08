@@ -101,9 +101,9 @@ export default function HomeScreen() {
             <Headphones size={25} color={colors.primary}/>
           </View>
           <View style={styles.matchTextContainer}>
-            <Text style={styles.matchTitle}>We found 2 possible matches.</Text>
+            <Text style={styles.matchTitle}>We found a possible match.</Text>
             <Text style={styles.matchDescription}>
-              For your white earphones case
+              For your {vm.matchFor}
             </Text>
           </View>
           <View style={styles.viewButton}>
@@ -150,7 +150,7 @@ export default function HomeScreen() {
               <TouchableOpacity
                 key={item.id}
                 style={styles.itemsCard}
-                onPress={() => vm.openItem(item.name)}
+                onPress={() => vm.openItem(item.id)}
                 accessibilityRole="button"
                 accessibilityLabel={`${item.name}, ${item.place}, ${item.time}`}
               >

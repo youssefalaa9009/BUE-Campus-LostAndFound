@@ -4,7 +4,7 @@ import { CATEGORIES } from "@/constants/categories";
 import { CAMPUS_LOCATIONS } from "@/constants/locations";
 import { Item } from "@/models/item";
 import { getFoundItems } from "@/services/itemsService";
-import { getPossibleMatch, hasUnread } from "@/services/notificationsService";
+import { getPossibleMatch, hasUnread, loadNotifications } from "@/services/notificationsService";
 import { getCurrentUser, loadProfile } from "@/services/profileService";
 import { goToTab } from "@/viewmodels/tabNavigation";
 
@@ -43,13 +43,19 @@ export function useHomeViewModel() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [unread, setUnread] = useState(hasUnread());
   const [hasMatch, setHasMatch] = useState(getPossibleMatch() !== null);
+  const [matchFor, setMatchFor] = useState("");
   const [userName, setUserName] = useState(getCurrentUser()?.name ?? null);
   const [foundItems, setFoundItems] = useState<Item[]>([]);
 
   useFocusEffect(
     useCallback(() => {
-      setUnread(hasUnread());
-      setHasMatch(getPossibleMatch() !== null);
+      loadNotifications()
+        .then(() => {
+          setUnread(hasUnread());
+          setHasMatch(getPossibleMatch() !== null);
+          setMatchFor(getPossibleMatch()?.lostItemTitle ?? "");
+        })
+        .catch((error) => console.log(error));
       loadProfile()
         .then((user) => setUserName(user?.name ?? null))
         .catch((error) => console.log(error));
@@ -95,6 +101,7 @@ export function useHomeViewModel() {
     greeting: userName ? `${greetingFor(new Date())}, ${userName}` : greetingFor(new Date()),
     hasUnread: unread,
     hasMatch,
+    matchFor,
 
     search,
     setSearch,
@@ -110,7 +117,7 @@ export function useHomeViewModel() {
     filtersActive: days !== 7,
 
     items,
-    openItem: (title: string) => router.push({ pathname: "/itemDetails", params: { title } }),
+    openItem: (id: string) => router.push({ pathname: "/itemDetails", params: { id } }),
 
     openNotifications: () => router.push("/notifications"),
     openMatches: () => router.push("/notifications"),
