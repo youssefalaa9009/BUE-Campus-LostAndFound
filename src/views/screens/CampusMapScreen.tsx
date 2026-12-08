@@ -37,12 +37,33 @@ export default function CampusMapScreen() {
                                     className={`rounded-full bg-primary items-center justify-center ${marker.isSelected ? "border-4 border-mint" : "border-2 border-white"}`}
                                     style={{ width: size, height: size }}
                                 >
-                                    <marker.icon size={18} color="white" />
+                                    {marker.count > 1
+                                        ? <Text className="text-white font-bold">{marker.count}</Text>
+                                        : <marker.icon size={18} color="white" />}
                                 </View>
                             </Marker>
                         );
                     })}
                 </MapView>
+
+                {/* list card: a pin with more than one item - youssef241784 */}
+                {vm.selectedList && (
+                    <View className="absolute left-4 right-4 bottom-4 bg-white rounded-3xl p-4 gap-3 shadow-lg">
+                        <View className="self-center w-10 h-1 rounded-full bg-line" />
+                        <Text className="text-base font-semibold text-ink">{vm.selectedList.items.length} items at {vm.selectedList.place}</Text>
+                        {vm.selectedList.items.map((item) => (
+                            <Pressable key={item.id} onPress={() => vm.openListItem(item.id)} className="flex-row items-center gap-3">
+                                <View className="size-11 rounded-xl bg-mint items-center justify-center">
+                                    <item.icon size={20} color={colors.primary} />
+                                </View>
+                                <View className="flex-1">
+                                    <Text className="font-semibold text-ink">{item.name}</Text>
+                                    <Text className="text-sm text-muted">{item.time}</Text>
+                                </View>
+                            </Pressable>
+                        ))}
+                    </View>
+                )}
 
                 {/* item card: shows the selected pin's item - youssef241784 */}
                 {vm.selectedCard && (

@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
-import { router } from "expo-router";
-import { CAMPUS_CENTER, findLocation } from "@/constants/locations";
+import { useCallback, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { CAMPUS_CENTER, CampusLocation, findLocation } from "@/constants/locations";
 import { CATEGORIES } from "@/constants/categories";
 import { Item } from "@/models/item";
 import { getFoundItems } from "@/services/itemsService";
@@ -27,6 +27,7 @@ export function useCampusMapViewModel() {
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState(false);
     const [search, setSearch] = useState("");
+    const [selectedPlaceId, setSelectedPlaceId] = useState("");
     const [selectedId, setSelectedId] = useState("");
 
     async function loadItems() {
@@ -42,9 +43,12 @@ export function useCampusMapViewModel() {
         }
     }
 
-    useEffect(() => {
-        loadItems();
-    }, []);
+    // loads again every time the map opens, so a new post shows up straight away - youssef241784
+    useFocusEffect(
+        useCallback(() => {
+            loadItems();
+        }, [])
+    );
 
     // search matches the item name, its category or the place it was found - youssef241784
     const query = search.trim().toLowerCase();
@@ -55,17 +59,48 @@ export function useCampusMapViewModel() {
         return [item.name, place, category].some((text) => text.toLowerCase().includes(query));
     });
 
-    const markers = visibleItems.flatMap((item) => {
+    // items in the same place share one pin, the pin shows how many there are - youssef241784
+    const pins: { place: CampusLocation; items: Item[] }[] = [];
+    for (const item of visibleItems) {
         const place = findLocation(item.locationId);
-        const category = CATEGORIES.find((c) => c.id === item.category);
-        if (!place || !category) return [];
-        return [{
-            id: item.id,
-            coordinate: { latitude: place.latitude, longitude: place.longitude },
-            icon: category.icon,
-            isSelected: item.id === selectedId,
-        }];
-    });
+        if (!place || !CATEGORIES.some((c) => c.id === item.category)) continue;
+        const pin = pins.find((p) => p.place.id === place.id);
+        if (pin) pin.items.push(item);
+        else pins.push({ place, items: [item] });
+    }
+
+    const markers = pins.map((pin) => ({
+        id: pin.place.id,
+        coordinate: { latitude: pin.place.latitude, longitude: pin.place.longitude },
+        icon: CATEGORIES.find((c) => c.id === pin.items[0].category)!.icon,
+        count: pin.items.length,
+        isSelected: pin.place.id === selectedPlaceId,
+    }));
+
+    // a pin with one item opens its card, a pin with more opens the list - youssef241784
+    function selectMarker(placeId: string) {
+        const pin = pins.find((p) => p.place.id === placeId);
+        setSelectedPlaceId(placeId);
+        setSelectedId(pin && pin.items.length === 1 ? pin.items[0].id : "");
+    }
+
+    function clearSelection() {
+        setSelectedPlaceId("");
+        setSelectedId("");
+    }
+
+    const selectedPin = pins.find((p) => p.place.id === selectedPlaceId);
+    const selectedList = selectedPin && selectedPin.items.length > 1 && selectedId === ""
+        ? {
+            place: selectedPin.place.name,
+            items: selectedPin.items.map((item) => ({
+                id: item.id,
+                name: item.name,
+                time: timeAgo(item.happenedAt),
+                icon: CATEGORIES.find((c) => c.id === item.category)!.icon,
+            })),
+        }
+        : null;
 
     const selectedItem = visibleItems.find((i) => i.id === selectedId);
     const selectedPlace = findLocation(selectedItem?.locationId ?? "");
@@ -91,12 +126,14 @@ export function useCampusMapViewModel() {
         search,
         setSearch: (text: string) => {
             setSearch(text);
-            setSelectedId("");
+            clearSelection();
         },
 
         selectedCard,
-        selectMarker: setSelectedId,
-        clearSelection: () => setSelectedId(""),
+        selectedList,
+        openListItem: setSelectedId,
+        selectMarker,
+        clearSelection,
 
         viewDetails: () => selectedItem && router.push({ pathname: "/itemDetails", params: { title: selectedItem.name } }),
         claim: () => router.push("/chat"),
