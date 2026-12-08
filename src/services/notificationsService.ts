@@ -49,6 +49,7 @@ export async function loadNotifications() {
 
   const [myPosts, found] = await Promise.all([getMyPosts(userId), getFoundItems(30)]);
   const myLost = myPosts.filter((item) => item.mode === "lost" && item.status === "open");
+  const myIds = myPosts.map((item) => item.id);
   alerts = myLost.map((item) => item.name);
 
   let best: PossibleMatch | null = null;
@@ -56,7 +57,8 @@ export async function loadNotifications() {
   for (const lostItem of myLost) {
     const alert: LostAlert = { category: lostItem.category, building: lostItem.locationId, lostAt: lostItem.happenedAt };
     for (const foundItem of found) {
-      if (dismissedIds.includes(foundItem.id)) continue;
+      // skip items the user said are not theirs, and found items they posted themselves - youssef241784
+      if (dismissedIds.includes(foundItem.id) || myIds.includes(foundItem.id)) continue;
       const candidate: FoundItem = { category: foundItem.category, building: foundItem.locationId, foundAt: foundItem.happenedAt };
       const score = matchScore(alert, candidate);
       if (isPossibleMatch(alert, candidate) && score > bestScore) {

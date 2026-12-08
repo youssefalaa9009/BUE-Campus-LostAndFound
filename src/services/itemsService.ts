@@ -6,7 +6,7 @@ import { uploadPhoto } from "@/services/photoStorageService";
 
 const DAY = 24 * 60 * 60 * 1000;
 
-// gets the found items from the last 7 days, the security answer is not selected on purpose - youssef241784
+// gets the open found items from the last 7 days (claimed or returned ones are hidden), the security answer is not selected on purpose - youssef241784
 export async function getFoundItems(days = 7): Promise<Item[]> {
     const since = new Date(Date.now() - days * DAY).toISOString();
 
@@ -14,7 +14,7 @@ export async function getFoundItems(days = 7): Promise<Item[]> {
         .from("items")
         .select("id, type, category, name, description, location, date, held_at, photos")
         .eq("type", "found")
-        .neq("status", "returned")
+        .eq("status", "open")
         .gte("date", since)
         .order("date", { ascending: false });
     if (error) throw error;
