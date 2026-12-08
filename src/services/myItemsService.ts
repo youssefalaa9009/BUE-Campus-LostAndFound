@@ -1,4 +1,5 @@
 import { MyItem } from "@/models/myItem";
+import { loadItems, markItemReturned, saveItems } from "@/utils/lostFoundData";
 
 let items: MyItem[] = [
   { id: 1, title: "White earphones case", subtitle: "Alert on · lost in lecture hall B today", icon: "♫", status: "Lost", step: 2, note: "2 possible matches to review" },
@@ -12,12 +13,17 @@ export function getMyItems(): MyItem[] {
   return items;
 }
 
+// loads the saved items from the phone, the list above is only used the first time
+export async function loadMyItems(): Promise<MyItem[]> {
+  items = await loadItems(items);
+  return items;
+}
+
 export function isReturned(title: string): boolean {
   return items.some((item) => item.title === title && item.step === 4);
 }
 
 export function markReturned(title: string) {
-  items = items.map((item) =>
-    item.title === title ? { ...item, step: 4, note: "Item returned successfully." } : item
-  );
+  items = markItemReturned(items, title);
+  saveItems(items).catch((error) => console.log(error));
 }

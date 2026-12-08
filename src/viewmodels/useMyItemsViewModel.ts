@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { Alert } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { MyItem, MyItemStatus } from "@/models/myItem";
-import { getMyItems } from "@/services/myItemsService";
+import { getMyItems, loadMyItems } from "@/services/myItemsService";
 import { goToTab } from "@/viewmodels/tabNavigation";
 
 const TABS: MyItemStatus[] = ["Lost", "Found"];
@@ -13,7 +13,9 @@ export function useMyItemsViewModel() {
 
   useFocusEffect(
     useCallback(() => {
-      setItems(getMyItems());
+      loadMyItems()
+        .then(setItems)
+        .catch((error) => console.log(error));
     }, [])
   );
 

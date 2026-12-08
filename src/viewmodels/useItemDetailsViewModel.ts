@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { Alert } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { isReturned } from "@/services/myItemsService";
+import { isReturned, loadMyItems } from "@/services/myItemsService";
 
 export function useItemDetailsViewModel() {
   const { title } = useLocalSearchParams<{ title?: string }>();
@@ -10,7 +10,9 @@ export function useItemDetailsViewModel() {
 
   useFocusEffect(
     useCallback(() => {
-      setReturned(isReturned(detailTitle));
+      loadMyItems()
+        .then(() => setReturned(isReturned(detailTitle)))
+        .catch((error) => console.log(error));
     }, [detailTitle])
   );
 
